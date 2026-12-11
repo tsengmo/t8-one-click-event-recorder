@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>T8 一鍵事件紀錄器</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    body { font-family: sans-serif; background: #f4f6f9; display: flex; justify-content: center; padding: 24px; }
+    .card { background: white; padding: 24px 28px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 520px; max-width: 94vw; }
+    h2 { margin: 0 0 4px 0; }
+    .sub { color: #888; font-size: 14px; }
+    .badge { padding: 12px; border-radius: 12px; font-size: 20px; font-weight: bold; margin: 16px 0; text-align: center; }
+    .waiting { background: #fff3cd; color: #856404; }
+    .normal { background: #d4edda; color: #155724; }
+    .alert { background: #f8d7da; color: #721c24; }
+    .demo { background: #dbeafe; color: #1e40af; }
+    .info { color: #444; font-size: 16px; line-height: 2.0; text-align: left; background: #f8f9fa; padding: 15px 18px; border-radius: 12px; }
+    .counts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .count { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 8px 12px; font-size: 15px; }
+    .note { background: #fff8e1; border-left: 4px solid #d69e2e; padding: 10px 14px; margin: 14px 0; font-size: 14px; line-height: 1.7; }
+    .sim { background: #ebf4ff; border-left: 4px solid #2b6cb0; padding: 10px 14px; margin: 14px 0; font-size: 14px; line-height: 1.7; }
+    button { background: #2b6cb0; color: #fff; border: none; padding: 8px 14px; font-size: 14px; cursor: pointer; border-radius: 4px; margin: 4px 4px 4px 0; }
+    button:hover { background: #2c5282; }
+    button.warn { background: #c53030; }
+    #eventLog { font-family: monospace; font-size: 13px; max-height: 220px; overflow-y: auto; background: #1a202c; color: #a0aec0; padding: 10px; border-radius: 8px; white-space: pre-wrap; }
+    input { padding: 6px; font-size: 14px; width: 70px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>T8 一鍵事件紀錄器</h2>
+    <p class="sub">如廁／進食／突發事件一鍵紀錄｜旋鈕選代號 01–20｜ESP32 + 旋鈕 + 4 按鍵 + OLED</p>
+    <div id="statusBox" class="badge waiting">連線中...</div>
+    <div class="info">
+      <div>目前代號：<strong id="curCode">--</strong></div>
+      <div>最近事件：<strong id="lastEv">--</strong></div>
+      <div>事件時間：<strong id="lastTime2">--</strong></div>
+      <div>最後收到訊息：<span id="lastTime">--</span></div>
+      <div class="counts">
+        <div class="count">🚻 如廁：<strong id="cToilet">0</strong> 次</div>
+        <div class="count">🍚 進食：<strong id="cMeal">0</strong> 次</div>
+        <div class="count">⚠️ 突發：<strong id="cAlert">0</strong> 次</div>
+        <div class="count">🧹 清空：<strong id="cClear">0</strong> 次</div>
+      </div>
+      <div style="font-size:13px; color:#888;">上方次數為本頁開啟後收到的訊息統計，重新整理後歸零。</div>
+    </div>
+
+    <div class="note">
+      <strong>資料來源（以韌體 <code>T8一鍵事件紀錄器.ino</code> 為準）：</strong><br>
+      MQTT Topic：<code>t8/event</code>，按鍵觸發時才上傳（事件驅動，無定時心跳），Payload：<code>{"code":"03","ev":"toilet","time":"14:32"}</code>。
+      <code>code</code> 為長輩代號 01–20（旋鈕 GPIO34）；<code>ev</code> 為 <code>toilet</code> 如廁（GPIO25）／<code>meal</code> 進食（GPIO26）／<code>alert</code> 突發（GPIO27）／<code>clear</code> 清空（GPIO32）。<br>
+      <strong>注意：</strong>韌體預設 MQTT Broker 是區網 <code>192.168.0.100:1883</code>。要讓資料出現在本頁，須把 <code>.ino</code> 的 <code>MQTT_IP</code> 改為 <code>broker.emqx.io</code> 後重新上傳韌體。長時間無訊息只代表沒有按鍵事件，不代表裝置離線。
+    </div>
+
+    <div class="sim">
+      <strong>模擬演示（非真實感測資料）：</strong><br>
+      代號：<input id="simCode" type="text" value="03" maxlength="2">
+      <button onclick="simEvent('toilet')">模擬如廁</button>
+      <button onclick="simEvent('meal')">模擬進食</button>
+      <button class="warn" onclick="simEvent('alert')">模擬突發</button>
+      <button onclick="simEvent('clear')">模擬清空</button>
+      <div>模擬只在本頁顯示；收到真實 MQTT 訊息後自動切回真實資料。</div>
+    </div>
+
+    <h3>事件時間軸</h3>
+    <div id="eventLog">（尚無事件）</div>
+  </div>
+
+  <script>
+    const TOPIC = "t8/event";
+    const EV_LABEL = { toilet: "如廁", meal: "進食", alert: "突發", clear: "清空" };
+    const EV_COUNT_ID = { toilet: "cToilet", meal: "cMeal", alert: "cAlert", clear: "cClear" };
+    const client = mqtt.connect("wss://broker.emqx.io:8084/mqtt");
+    const counts = { toilet: 0, meal: 0, alert: 0, clear: 0 };
+
+    function log(msg, tag) {
+      const el = document.getElementById("eventLog");
+      if (el.innerText === "（尚無事件）") el.innerText = "";
+      el.innerText = "[" + new Date().toLocaleTimeString() + "] [" + tag + "] " + msg + "\n" + el.innerText;
+    }
+    function render(data, tag) {
+      document.getElementById("curCode").innerText = data.code ?? "--";
+      document.getElementById("lastEv").innerText = (EV_LABEL[data.ev] ?? data.ev ?? "--") + (data.ev ? "（" + data.ev + "）" : "");
+      document.getElementById("lastTime2").innerText = data.time ?? "--";
+      document.getElementById("lastTime").innerText = new Date().toLocaleTimeString();
+      if (EV_COUNT_ID[data.ev]) {
+        counts[data.ev]++;
+        document.getElementById(EV_COUNT_ID[data.ev]).innerText = counts[data.ev];
+      }
+      const box = document.getElementById("statusBox");
+      if (data.ev === "alert") {
+        box.className = "badge alert";
+        box.innerText = "⚠️ 突發事件！代號 " + data.code;
+      } else if (tag === "模擬") {
+        box.className = "badge demo";
+        box.innerText = "模擬演示中（非真實資料）";
+      } else {
+        box.className = "badge normal";
+        box.innerText = "已收到事件：代號 " + data.code + " " + (EV_LABEL[data.ev] ?? data.ev ?? "");
+      }
+      log("代號 " + data.code + "｜" + (EV_LABEL[data.ev] ?? data.ev) + "｜" + data.time, tag);
+    }
+
+    client.on("connect", () => {
+      client.subscribe(TOPIC);
+      document.getElementById("statusBox").innerText = "已連線，等待按鍵事件...";
+      log("已連線至 wss://broker.emqx.io:8084/mqtt，訂閱 " + TOPIC, "系統");
+    });
+    client.on("message", (topic, message) => {
+      try {
+        const data = JSON.parse(message.toString());
+        render(data, "MQTT");
+      } catch (e) {
+        log("收到非 JSON 訊息：" + message.toString(), "MQTT");
+      }
+    });
+    client.on("error", () => { document.getElementById("statusBox").innerText = "MQTT 連線失敗，請檢查網路"; });
+
+    function simEvent(ev) {
+      const code = (document.getElementById("simCode").value || "03").padStart(2, "0");
+      const now = new Date();
+      const time = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+      render({ code: code, ev: ev, time: time }, "模擬");
+    }
+  </script>
+</body>
+</html>
