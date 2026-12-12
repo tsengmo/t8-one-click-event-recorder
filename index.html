@@ -119,6 +119,14 @@ body{margin:0!important;font-family:"Noto Sans TC","PingFang TC","Microsoft Jhen
   .app-main .badge{font-size:22px}
 }
 </style>
+<style>/* desktop-v2: table/section cards span full width */
+@media (min-width:1024px){
+  .app-main>.card:has(table),.app-main>.panel:has(table),
+  .app-main>h2+.card,.app-main>h2+.panel{grid-column:1/-1}
+  .app-main:has(>.card table)>.card,.app-main:has(>.panel table)>.panel{grid-column:1/-1}
+}
+.app-main .card:has(table),.app-main .panel:has(table){overflow-x:auto}
+</style>
 </head>
 <body>
 <header class="app-header"><div class="app-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="8"/><circle cx="24" cy="24" r="2.5"/><path d="M24 7v4M24 37v4M7 24h4M37 24h4"/></svg></div><div class="app-titles"><div class="app-name">T8 一鍵事件紀錄器</div><div class="app-sub">115 智慧雨林人才培育計畫 · T8</div></div><span class="app-badge">MQTT 即時儀表板</span></header>
