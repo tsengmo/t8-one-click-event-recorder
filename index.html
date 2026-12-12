@@ -75,46 +75,63 @@ body{margin:0!important;font-family:"Noto Sans TC","PingFang TC","Microsoft Jhen
 .app-main button{width:100%;margin-bottom:8px}
 }
 </style>
+<style id="inner-icons">
+/* ---- 儀表板內部圖示（inline SVG，離線可用，僅外觀） ---- */
+.ii{display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;border-radius:9px;background:var(--accent-soft,#eef2ff);color:var(--accent,#334155);margin-right:9px;vertical-align:-9px}
+.ii svg{width:19px;height:19px;display:block}
+.app-main h1 .ii,.app-main h2 .ii{width:34px;height:34px;border-radius:10px;vertical-align:-10px}
+.app-main h1 .ii svg,.app-main h2 .ii svg{width:21px;height:21px}
+.app-main h3 .ii{width:28px;height:28px;vertical-align:-8px}
+.app-main button .ii{width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,.2);color:#fff;margin-right:7px;vertical-align:-7px}
+.app-main button .ii svg{width:16px;height:16px}
+.app-main label .ii{width:24px;height:24px;border-radius:7px;margin-right:6px;vertical-align:-7px}
+.app-main label .ii svg{width:15px;height:15px}
+.app-main .stat .ii,.app-main .count .ii{width:32px;height:32px;margin:0 0 6px}
+.app-main .info .ii,.app-main .note .ii{width:26px;height:26px;vertical-align:-8px}
+.app-main .info>div{margin:2px 0}
+.app-main .sub .ii{width:26px;height:26px}
+@media (max-width:640px){.ii{width:27px;height:27px}.app-main h1 .ii,.app-main h2 .ii{width:30px;height:30px}}
+</style>
 </head>
 <body>
 <header class="app-header"><div class="app-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="8"/><circle cx="24" cy="24" r="2.5"/><path d="M24 7v4M24 37v4M7 24h4M37 24h4"/></svg></div><div class="app-titles"><div class="app-name">T8 一鍵事件紀錄器</div><div class="app-sub">115 智慧雨林人才培育計畫 · T8</div></div><span class="app-badge">MQTT 即時儀表板</span></header>
 <main class="app-main">
   <div class="card">
-    <h2>T8 一鍵事件紀錄器</h2>
-    <p class="sub">如廁／進食／突發事件一鍵紀錄｜旋鈕選代號 01–20｜ESP32 + 旋鈕 + 4 按鍵 + OLED</p>
+    <h2><span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg></span>T8 一鍵事件紀錄器</h2>
+    <p class="sub"><span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19z"/><path d="M12 10v5M12 18h.01"/></svg></span>如廁／進食／突發事件一鍵紀錄｜旋鈕選代號 01–20｜ESP32 + 旋鈕 + 4 按鍵 + OLED</p>
     <div id="statusBox" class="badge waiting">連線中...</div>
     <div class="info">
-      <div>目前代號：<strong id="curCode">--</strong></div>
-      <div>最近事件：<strong id="lastEv">--</strong></div>
-      <div>事件時間：<strong id="lastTime2">--</strong></div>
-      <div>最後收到訊息：<span id="lastTime">--</span></div>
+      <div><span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-7 4 14L16 12h5"/></svg></span>目前代號：<strong id="curCode">--</strong></div>
+      <div><span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></span>最近事件：<strong id="lastEv">--</strong></div>
+      <div><span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>事件時間：<strong id="lastTime2">--</strong></div>
+      <div><span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg></span>最後收到訊息：<span id="lastTime">--</span></div>
       <div class="counts">
-        <div class="count">🚻 如廁：<strong id="cToilet">0</strong> 次</div>
-        <div class="count">🍚 進食：<strong id="cMeal">0</strong> 次</div>
-        <div class="count">⚠️ 突發：<strong id="cAlert">0</strong> 次</div>
-        <div class="count">🧹 清空：<strong id="cClear">0</strong> 次</div>
+        <div class="count"><span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9v6H6zM6 9c0 4 2 6 5 6h7M11 15l-1 6M17 15v6"/></svg></span><br>如廁：<strong id="cToilet">0</strong> 次</div>
+        <div class="count"><span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17h16M5 17a7 7 0 0 1 14 0M12 10V8M10 8h4M3 21h18"/></svg></span><br>進食：<strong id="cMeal">0</strong> 次</div>
+        <div class="count"><span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19z"/><path d="M12 10v5M12 18h.01"/></svg></span><br>突發：<strong id="cAlert">0</strong> 次</div>
+        <div class="count"><span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></span><br>清空：<strong id="cClear">0</strong> 次</div>
       </div>
       <div style="font-size:13px; color:#888;">上方次數為本頁開啟後收到的訊息統計，重新整理後歸零。</div>
     </div>
 
     <div class="note">
-      <strong>資料來源（以韌體 <code>T8一鍵事件紀錄器.ino</code> 為準）：</strong><br>
+      <span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg></span><strong>資料來源（以韌體 <code>T8一鍵事件紀錄器.ino</code> 為準）：</strong><br>
       MQTT Topic：<code>t8/event</code>，按鍵觸發時才上傳（事件驅動，無定時心跳），Payload：<code>{"code":"03","ev":"toilet","time":"14:32"}</code>。
       <code>code</code> 為長輩代號 01–20（旋鈕 GPIO34）；<code>ev</code> 為 <code>toilet</code> 如廁（GPIO25）／<code>meal</code> 進食（GPIO26）／<code>alert</code> 突發（GPIO27）／<code>clear</code> 清空（GPIO32）。<br>
       <strong>注意：</strong>韌體預設 MQTT Broker 是區網 <code>192.168.0.100:1883</code>。要讓資料出現在本頁，須把 <code>.ino</code> 的 <code>MQTT_IP</code> 改為 <code>broker.emqx.io</code> 後重新上傳韌體。長時間無訊息只代表沒有按鍵事件，不代表裝置離線。
     </div>
 
     <div class="sim">
-      <strong>模擬演示（非真實感測資料）：</strong><br>
+      <span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="2"/><path d="M7.5 8.5a6.5 6.5 0 0 1 9 0M4.8 5.8a10.5 10.5 0 0 1 14.4 0M12 15v6M8 21h8"/></svg></span><strong>模擬演示（非真實感測資料）：</strong><br>
       代號：<input id="simCode" type="text" value="03" maxlength="2">
-      <button onclick="simEvent('toilet')">模擬如廁</button>
-      <button onclick="simEvent('meal')">模擬進食</button>
-      <button class="warn" onclick="simEvent('alert')">模擬突發</button>
-      <button onclick="simEvent('clear')">模擬清空</button>
+      <button onclick="simEvent('toilet')"><span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9v6H6zM6 9c0 4 2 6 5 6h7M11 15l-1 6M17 15v6"/></svg></span>模擬如廁</button>
+      <button onclick="simEvent('meal')"><span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17h16M5 17a7 7 0 0 1 14 0M12 10V8M10 8h4M3 21h18"/></svg></span>模擬進食</button>
+      <button class="warn" onclick="simEvent('alert')"><span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19z"/><path d="M12 10v5M12 18h.01"/></svg></span>模擬突發</button>
+      <button onclick="simEvent('clear')"><span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></span>模擬清空</button>
       <div>模擬只在本頁顯示；收到真實 MQTT 訊息後自動切回真實資料。</div>
     </div>
 
-    <h3>事件時間軸</h3>
+    <h3><span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>事件時間軸</h3>
     <div id="eventLog">（尚無事件）</div>
   </div>
 
