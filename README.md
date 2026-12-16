@@ -81,8 +81,8 @@
 開啟 `T8一鍵事件紀錄器.ino`，修改檔案上方「必改設定」區：
 
 ```cpp
-const char* WIFI_SSID = "WiFi名稱";      // 改為現場 Wi-Fi 名稱（SSID）
-const char* WIFI_PASS = "***";           // 改為現場 Wi-Fi 密碼
+const char* WIFI_SSID = "YOUR_WIFI_SSID";      // 改為現場 Wi-Fi 名稱（SSID）
+const char* WIFI_PASS = "YOUR_WIFI_PASSWORD";           // 改為現場 Wi-Fi 密碼
 const char* MQTT_IP   = "192.168.0.100"; // 改為 MQTT 伺服器（Broker）的 IP
 const int   MAX_CODE  = 20;              // 長輩人數（代號 01~20）
 ```
