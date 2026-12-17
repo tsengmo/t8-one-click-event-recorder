@@ -245,7 +245,7 @@ body{max-width:none!important;width:100%;overflow-x:clip;font-size:clamp(16.5px,
       <span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg></span><strong>資料來源（以韌體 <code>T8一鍵事件紀錄器.ino</code> 為準）：</strong><br>
       MQTT Topic：<code>t8/event</code>，按鍵觸發時才上傳（事件驅動，無定時心跳），Payload：<code>{"code":"03","ev":"toilet","time":"14:32"}</code>。
       <code>code</code> 為長輩代號 01–20（旋鈕 GPIO34）；<code>ev</code> 為 <code>toilet</code> 如廁（GPIO25）／<code>meal</code> 進食（GPIO26）／<code>alert</code> 突發（GPIO27）／<code>clear</code> 清空（GPIO32）。<br>
-      <strong>注意：</strong>韌體預設 MQTT Broker 是區網 <code>192.168.0.100:1883</code>。要讓資料出現在本頁，須把 <code>.ino</code> 的 <code>MQTT_IP</code> 改為 <code>broker.emqx.io</code> 後重新上傳韌體。長時間無訊息只代表沒有按鍵事件，不代表裝置離線。
+      <strong>注意：</strong>韌體預設 MQTT Broker 為公開 <code>broker.emqx.io:1883</code>，與本頁相同；Wi-Fi 用下方「Wi-Fi 設定」三層配網，免改程式。長時間無訊息只代表沒有按鍵事件，不代表裝置離線。
     </div>
 
     <div class="sim">
@@ -258,6 +258,20 @@ body{max-width:none!important;width:100%;overflow-x:clip;font-size:clamp(16.5px,
       <div>模擬只在本頁顯示；收到真實 MQTT 訊息後自動切回真實資料。</div>
     </div>
 
+    <div class="sim wifi">
+      <strong><span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="2"/><path d="M7.5 8.5a6.5 6.5 0 0 1 9 0M4.8 5.8a10.5 10.5 0 0 1 14.4 0M12 15v6M8 21h8"/></svg></span>Wi-Fi 設定（裝置遠端切換）：</strong><br>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0;">
+        <button type="button" id="wifiScanBtn">掃描周遭 Wi-Fi</button>
+        <select id="wifiSelect" aria-label="選擇 Wi-Fi" style="flex:1 1 200px;min-width:0;padding:10px;border-radius:10px;"><option value="">（先按掃描）</option></select>
+        <input type="password" id="wifiPass" placeholder="Wi-Fi 密碼" autocomplete="off" style="flex:1 1 160px;min-width:0;padding:10px;border-radius:10px;">
+        <button type="button" id="wifiApplyBtn">套用切換</button>
+        <label style="font-size:14px;"><input type="checkbox" id="wifiSimMode"> 模擬模式（示範清單）</label>
+      </div>
+      <div id="wifiResult">指令經 MQTT（<code>t8/event/cmd</code>）送到裝置；切換失敗裝置會自動退回原 Wi-Fi，不會失聯。勾選模擬模式或儀表板未連上 MQTT 時，掃描顯示示範清單、不送出指令。</div>
+      <div>裝置連不上任何 Wi-Fi 時會自己開熱點 <code>T8-Setup</code>（密碼 12345678），手機連上後開 192.168.4.1 配網（繁體中文介面）；長按裝置 BOOT 鍵 3 秒可清除配網紀錄。</div>
+      <div><strong>注意：</strong>密碼經公開 MQTT broker（broker.emqx.io）傳輸，展示／家用可接受；客戶正式部署建議改私有 broker。</div>
+    </div>
+
     <h3><span class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>事件時間軸</h3>
     <div id="eventLog">（尚無事件）</div>
   </div>
@@ -265,6 +279,7 @@ body{max-width:none!important;width:100%;overflow-x:clip;font-size:clamp(16.5px,
   </main>
 <script>
     const TOPIC = "t8/event";
+    const CMD_TOPIC = "t8/event/cmd";
     const EV_LABEL = { toilet: "如廁", meal: "進食", alert: "突發", clear: "清空" };
     const EV_COUNT_ID = { toilet: "cToilet", meal: "cMeal", alert: "cAlert", clear: "cClear" };
     const client = mqtt.connect("wss://broker.emqx.io:8084/mqtt");
@@ -305,6 +320,10 @@ body{max-width:none!important;width:100%;overflow-x:clip;font-size:clamp(16.5px,
     });
     client.on("message", (topic, message) => {
       try {
+        const wifiText = message.toString();
+        if (wifiText.indexOf("WIFI_LIST:") === 0) { onWifiList(wifiText); return; }
+        if (wifiText.indexOf("WIFI_SWITCH_OK:") === 0) { onWifiSwitch(true, wifiText.slice(15)); return; }
+        if (wifiText === "WIFI_SWITCH_FAIL") { onWifiSwitch(false, ""); return; }
         const data = JSON.parse(message.toString());
         render(data, "MQTT");
       } catch (e) {
@@ -319,6 +338,72 @@ body{max-width:none!important;width:100%;overflow-x:clip;font-size:clamp(16.5px,
       const time = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
       render({ code: code, ev: ev, time: time }, "模擬");
     }
+
+    // --- Wi-Fi 設定（遠端掃描/切換，指令字串與韌體一致） ---
+    let wifiScanTimer = null, wifiSwitchTimer = null;
+    function wifiMsg(text) { document.getElementById("wifiResult").textContent = text; }
+    function wifiSim() { return document.getElementById("wifiSimMode").checked || !client.connected; }
+    function fillWifiList(ssids) {
+      const sel = document.getElementById("wifiSelect");
+      sel.innerHTML = "";
+      if (!ssids.length) {
+        const empty = document.createElement("option");
+        empty.value = ""; empty.textContent = "（掃不到網路）";
+        sel.appendChild(empty);
+        return;
+      }
+      ssids.forEach(ssid => {
+        const opt = document.createElement("option");
+        opt.value = ssid; opt.textContent = ssid;
+        sel.appendChild(opt);
+      });
+    }
+    function onWifiList(text) {
+      if (wifiScanTimer) { clearTimeout(wifiScanTimer); wifiScanTimer = null; }
+      const ssids = text.split("\n").slice(1).filter(x => x.length > 0);
+      fillWifiList(ssids);
+      wifiMsg("掃描完成，共 " + ssids.length + " 個網路，選一個輸入密碼後按「套用切換」。");
+      document.getElementById("wifiScanBtn").disabled = false;
+    }
+    function onWifiSwitch(ok, ssid) {
+      if (wifiSwitchTimer) { clearTimeout(wifiSwitchTimer); wifiSwitchTimer = null; }
+      document.getElementById("wifiApplyBtn").disabled = false;
+      document.getElementById("wifiPass").value = "";
+      wifiMsg(ok ? ("切換成功，裝置已連上「" + ssid + "」並記住，下次開機自動連。")
+                 : "切換失敗（密碼錯誤或訊號太弱），裝置已自動退回原 Wi-Fi。");
+    }
+    document.getElementById("wifiScanBtn").addEventListener("click", () => {
+      if (wifiSim()) {
+        fillWifiList(["HomeWiFi-2.4G", "手機熱點範例", "Neighbor_5G"]);
+        wifiMsg("模擬模式示範清單；取消勾選模擬模式並等裝置上線後，掃描的是裝置周遭的真實網路。");
+        return;
+      }
+      document.getElementById("wifiScanBtn").disabled = true;
+      wifiMsg("已送出掃描指令，等裝置回傳清單…");
+      client.publish(CMD_TOPIC, "CMD_SCAN_WIFI");
+      wifiScanTimer = setTimeout(() => {
+        wifiScanTimer = null;
+        document.getElementById("wifiScanBtn").disabled = false;
+        wifiMsg("掃描逾時：裝置可能離線或韌體還是舊版（需燒錄三層配網版）。");
+      }, 15000);
+    });
+    document.getElementById("wifiApplyBtn").addEventListener("click", () => {
+      const ssid = document.getElementById("wifiSelect").value;
+      const pass = document.getElementById("wifiPass").value;
+      if (!ssid) { wifiMsg("先掃描並選擇一個 Wi-Fi。"); return; }
+      if (wifiSim()) {
+        wifiMsg("模擬模式僅示範介面，未送出；取消勾選模擬模式後才會真的切換裝置 Wi-Fi。");
+        return;
+      }
+      document.getElementById("wifiApplyBtn").disabled = true;
+      wifiMsg("已送出切換指令，裝置試連「" + ssid + "」中（約 15–30 秒，期間數據會中斷）…");
+      client.publish(CMD_TOPIC, "CMD_SET_WIFI:" + ssid + "|" + pass);
+      wifiSwitchTimer = setTimeout(() => {
+        wifiSwitchTimer = null;
+        document.getElementById("wifiApplyBtn").disabled = false;
+        wifiMsg("等不到切換結果：裝置可能還在退回原 Wi-Fi，或新網路連不上 MQTT；稍等看數據是否恢復。");
+      }, 45000);
+    });
   </script>
 </body>
 </html>

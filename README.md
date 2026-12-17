@@ -6,7 +6,21 @@
 
 - 線上儀表板（須先開 GitHub Pages）：https://tsengmo.github.io/t8-one-click-event-recorder/
 - 訂閱 MQTT Topic `t8/event`（`wss://broker.emqx.io:8084/mqtt`），即時顯示最近事件、長輩代號與四種事件統計、事件時間軸；無資料時顯示 `--`。
-- 注意：韌體預設 Broker 是區網 `192.168.0.100`，須把 `.ino` 的 `MQTT_IP` 改為 `broker.emqx.io` 後重新上傳，儀表板才收得到資料。事件為按鍵觸發才上傳，無定時心跳。
+- 韌體預設 Broker 為公開 `broker.emqx.io`（`MQTT_IP`），與儀表板相同；Wi-Fi 用下方三層配網，免改程式。事件為按鍵觸發才上傳，無定時心跳。
+
+## Wi-Fi 三層配網（免改程式換 Wi-Fi）
+
+韌體內建三層配網，換 Wi-Fi 不用改程式重新燒錄（需安裝 **WiFiManager（tzapu）** 函式庫，見下方函式庫清單）：
+
+1. **記憶上次成功網路**：Preferences 記住上次成功連上的 Wi-Fi，開機先試連 10 秒。
+2. **預設清單**：`DEFAULT_WIFI_LIST` 逐組試連（每組 10 秒）。公開版只有 placeholder（`YOUR_WIFI_SSID` / `YOUR_WIFI_PASSWORD`），程式會自動跳過；自己燒錄版可填家裡／常用熱點，但**真密碼切勿推上公開 repo**。
+3. **配網熱點**：前兩層都連不上時，裝置開熱點 `T8-Setup`（密碼 `12345678`），手機連上後開 `192.168.4.1` 選網路輸密碼，成功後存入 Preferences。配網頁為繁體中文介面（中文標題＋按鈕／標籤中文化，如「設定 Wi-Fi／裝置資訊／離開／更新韌體」）。熱點開啟期間（最長 180 秒）主迴圈暫停，配網完成或逾時後恢復。
+
+已連網時可用儀表板「Wi-Fi 設定」區塊遠端掃描／切換：儀表板送 `CMD_SCAN_WIFI` 到下行 topic `t8/event/cmd`，裝置回 `WIFI_LIST:` 清單到 `t8/event`；送 `CMD_SET_WIFI:<ssid>|<password>` 試連新 Wi-Fi 15 秒，成功寫入 Preferences 並回 `WIFI_SWITCH_OK:<ssid>`，失敗自動退回原 Wi-Fi 並回 `WIFI_SWITCH_FAIL`。本模組原本沒有下行 topic，新增下行 topic `t8/event/cmd`（既有 topic `t8/event` + `/cmd`）；掃描/切換結果回傳到既有狀態 topic `t8/event`。既有事件 payload 不變。
+
+- **重置配網**：長按 BOOT 鍵（GPIO0）3 秒，清除所有配網紀錄並重啟進配網。
+- **安全注意**：遠端切換的密碼經公開 MQTT broker（broker.emqx.io）傳輸，展示／家用可接受；客戶正式部署建議改私有 broker。
+- ESP32 只支援 2.4 GHz Wi-Fi，配網時請選 2.4 GHz 網路。
 
 ## 檔案說明
 
@@ -73,6 +87,7 @@
 | Adafruit SSD1306 | OLED 顯示 |
 | Adafruit GFX Library | SSD1306 的相依繪圖函式庫 |
 | PubSubClient | MQTT 客戶端 |
+| WiFiManager（tzapu） | 三層配網（配網熱點） |
 
 （`WiFi.h`、`time.h` 為 ESP32 核心內建，不需另外安裝。）
 
@@ -81,16 +96,17 @@
 開啟 `T8一鍵事件紀錄器.ino`，修改檔案上方「必改設定」區：
 
 ```cpp
-const char* WIFI_SSID = "YOUR_WIFI_SSID";      // 改為現場 Wi-Fi 名稱（SSID）
-const char* WIFI_PASS = "YOUR_WIFI_PASSWORD";           // 改為現場 Wi-Fi 密碼
-const char* MQTT_IP   = "192.168.0.100"; // 改為 MQTT 伺服器（Broker）的 IP
+const WifiCred DEFAULT_WIFI_LIST[] = {
+  { "YOUR_WIFI_SSID", "YOUR_WIFI_PASSWORD" },  // 預設清單（placeholder 自動跳過；真密碼勿推公開 repo）
+};
+const char* MQTT_IP   = "broker.emqx.io"; // 改為 MQTT 伺服器（Broker）的 IP
 const int   MAX_CODE  = 20;              // 長輩人數（代號 01~20）
 ```
 
 注意事項：
 
 - **Wi-Fi 僅支援 2.4GHz**：ESP32 不支援 5GHz Wi-Fi，請務必連接 2.4GHz 頻段的 SSID，否則無法連線。
-- 檔案內的 `WIFI_SSID`、`WIFI_PASS`、`MQTT_IP` 皆為佔位符／範例值，上傳前必須改為現場真實設定；**切勿將含有真實密碼的程式碼推送到公開儲存庫**。
+- 檔案內的 `DEFAULT_WIFI_LIST` 為佔位符（自動跳過），不改也能用配網熱點／儀表板遠端切換設定 Wi-Fi；**切勿將含有真實密碼的程式碼推送到公開儲存庫**。
 - 正式使用時，MQTT 建議加上帳號密碼與加密（TLS），不要用公開測試伺服器存放真實長輩資料。
 
 ### 4. 接線與上傳
@@ -117,6 +133,6 @@ const int   MAX_CODE  = 20;              // 長輩人數（代號 01~20）
 
 - 硬體：ESP32 DevKit V1、10k 線性旋鈕、輕觸按鍵 ×4、0.96 吋 OLED（I2C SSD1306，128×64）
 - 韌體：Arduino（C/C++，Arduino IDE，ESP32 Dev Module，上傳速度 115200）
-- 函式庫：Adafruit SSD1306、Adafruit GFX Library、PubSubClient、ESP32 內建 `WiFi.h` / `time.h`
+- 函式庫：Adafruit SSD1306、Adafruit GFX Library、PubSubClient、WiFiManager（tzapu）、ESP32 內建 `WiFi.h` / `time.h`
 - 通訊：Wi-Fi（僅 2.4GHz）、MQTT（`t8/event`，埠號 1883）、NTP 時間同步（`pool.ntp.org`，時區 UTC+8 台北時間）
 - 資料格式：JSON（`{"code":"03","ev":"toilet","time":"14:32"}`）
