@@ -136,3 +136,7 @@ const int   MAX_CODE  = 20;              // 長輩人數（代號 01~20）
 - 函式庫：Adafruit SSD1306、Adafruit GFX Library、PubSubClient、WiFiManager（tzapu）、ESP32 內建 `WiFi.h` / `time.h`
 - 通訊：Wi-Fi（僅 2.4GHz）、MQTT（`t8/event`，埠號 1883）、NTP 時間同步（`pool.ntp.org`，時區 UTC+8 台北時間）
 - 資料格式：JSON（`{"code":"03","ev":"toilet","time":"14:32"}`）
+
+## 展示與下載
+
+- 下載最新版（APK／EXE）：https://github.com/tsengmo/t8-one-click-event-recorder/releases/latest
